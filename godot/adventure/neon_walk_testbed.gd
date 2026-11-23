@@ -4,6 +4,7 @@ signal return_requested
 const PlayerScript = preload("res://adventure/neon_walk_player.gd")
 const FacadeShader = preload("res://adventure/neon_city_facade.gdshader")
 const NeonSkyrail = preload("res://adventure/neon_sky_rail.gd")
+const KenneyArtDirector = preload("res://adventure/neon_kenney_art.gd")
 var player: CharacterBody3D
 var follow_camera: Camera3D
 var mobile_axis := Vector2.ZERO
@@ -47,6 +48,10 @@ func _ready() -> void:
     _build_neon_skyline()
     _build_rooftop_art_pass()
     _build_rooftop_hex_deck()
+    var artist_world := Node3D.new()
+    artist_world.name = "NeonCityArtistEnvironment"
+    artist_world.set_script(KenneyArtDirector)
+    add_child(artist_world)
     var moving_skyrail := Node3D.new()
     moving_skyrail.name = "NeonSkyrail"
     moving_skyrail.set_script(NeonSkyrail)

@@ -114,6 +114,22 @@ func _check() -> void:
     if traffic.find_children("*", "CollisionShape3D", true, false).size() > 0:
         _fail("city transit visual must never alter adventure navigation collisions")
         return
+    # Artist-authored assets are only mandatory in export builds that install
+    # the pinned Kenney package. Offline clones keep the native scene playable.
+    var art := area.get_node_or_null("NeonCityArtistEnvironment") as Node3D
+    if art == null:
+        _fail("Neon City must provide a 3D artist set-dressing layer")
+        return
+    if ResourceLoader.exists("res://assets/vendor/kenney_space_kit/hangar-largea.glb"):
+        if int(art.get("imported_asset_count")) < 8:
+            _fail("Neon City art pass lacks eight real Kenney CC0 meshes")
+            return
+        if car.get_node_or_null("KenneyArtistTrain") == null:
+            _fail("moving city train still uses only procedural hull")
+            return
+        if art.find_children("*", "CollisionShape3D", true, false).size() > 0:
+            _fail("new artist props must not obstruct walking / combat")
+            return
     # The robot telegraph must show the true 3m hit boundary without a
     # giant filled red disk obscuring the character and mission objectives.
     var danger := area.get("robot_warning_zone") as MeshInstance3D

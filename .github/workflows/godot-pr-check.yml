@@ -23,6 +23,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Fetch licensed pinned Kenney Space Kit 3D assets
+        shell: bash
+        run: bash tools/ci/fetch-kenney-space-kit.sh
       - name: Install free Godot 4.4.1
         shell: bash
         run: |

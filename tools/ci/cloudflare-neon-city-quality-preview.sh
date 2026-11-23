@@ -19,7 +19,8 @@ cp /tmp/learnquest-templates/templates/* "$HOME/.local/share/godot/export_templa
 # Explicitly finish the complete glTF/GLB import before starting gameplay tests.
 # --editor --quit exits during filesystem scanning on fresh Cloudflare workers,
 # leaving the rider GLTF unimported. --import waits for initial imports to finish.
-timeout 180s "$GODOT" --headless --path godot --import 2>&1 | tee /tmp/lq-neon-import.log
+timeout 180s bash tools/ci/fetch-kenney-space-kit.sh
+"$GODOT" --headless --path godot --import 2>&1 | tee /tmp/lq-neon-import.log
 # Godot 4.4 may print nonfatal "Parameter t is null" shader-side
 # warnings during editor scanning, even with exit status 0.
 # Asset availability and critical GDScript correctness are validated by the

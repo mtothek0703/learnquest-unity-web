@@ -180,3 +180,62 @@ func _build_skimmer() -> void:
         nose.position = Vector3(side * 2.25, 0.02, 0)
         nose.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         shuttle.add_child(nose)
+    _install_artist_train()
+
+
+# Replace the procedural box-like shuttle when real Kenney glTF is available.
+# The older mesh is retained as an offline fallback. This preserves all
+# previously tested skyrail motion, gates, timing and collision guarantees.
+func _install_artist_train() -> void:
+    var folder := "res://assets/vendor/kenney_space_kit/"
+    var front_path := folder + "monorail-trainfront.glb"
+    var carriage_path := folder + "monorail-trainpassenger.glb"
+    if not ResourceLoader.exists(front_path) or not ResourceLoader.exists(carriage_path):
+        return
+    var train := Node3D.new()
+    train.name = "KenneyArtistTrain"
+    var placed := 0
+    for info in [["monorail-trainfront.glb", -1.05], ["monorail-trainpassenger.glb", 1.15]]:
+        var packed := load(folder + str(info[0])) as PackedScene
+        if packed == null:
+            continue
+        var model := packed.instantiate() as Node3D
+        if model == null:
+            continue
+        var aabb := _import_bounds(model, Transform3D.IDENTITY)
+        var diameter := maxf(aabb.size.x, maxf(aabb.size.y, aabb.size.z))
+        if diameter <= 0.01:
+            model.queue_free()
+            continue
+        var scale_ratio := 1.9 / diameter
+        var center := aabb.position + aabb.size * 0.5
+        model.name = "KenneyTrainSegment%d" % placed
+        model.scale = Vector3.ONE * scale_ratio
+        model.position = Vector3(float(info[1]) - center.x * scale_ratio,
+            -center.y * scale_ratio, -center.z * scale_ratio)
+        train.add_child(model)
+        placed += 1
+    if placed != 2:
+        train.free()
+        return
+    for child in shuttle.get_children():
+        if child is MeshInstance3D:
+            child.visible = false
+    shuttle.add_child(train)
+
+func _import_bounds(node: Node3D, parent: Transform3D) -> AABB:
+    var transformed := parent * node.transform
+    var result := AABB()
+    var found := false
+    if node is MeshInstance3D:
+        var mesh_node := node as MeshInstance3D
+        if mesh_node.mesh != null:
+            result = transformed * mesh_node.mesh.get_aabb()
+            found = true
+    for child in node.get_children():
+        if child is Node3D:
+            var child_bounds := _import_bounds(child as Node3D, transformed)
+            if child_bounds.size.length_squared() > 0.00001:
+                result = result.merge(child_bounds) if found else child_bounds
+                found = true
+    return result if found else AABB()
