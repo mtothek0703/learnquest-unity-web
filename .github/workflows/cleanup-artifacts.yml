@@ -93,6 +93,12 @@ jobs:
           for artifact in artifacts:
               if artifact.get("expired", False):
                   continue
+              # Never delete deployment or historical restoration artifacts.
+              if artifact.get("name") == "github-pages" or (artifact.get("workflow_run") or {}).get("id") == 40053310388:
+                  continue
+              # Keep non-diagnostic assets until their archival requirements are verified.
+              if artifact.get("name") != "learnquest-healthcheck-logs":
+                  continue
               created = datetime.fromisoformat(artifact["created_at"].replace("Z", "+00:00"))
               is_old = created < normal_cutoff
               is_very_old = created < absolute_cutoff
@@ -114,7 +120,7 @@ jobs:
               f"- Deleted: {deleted} artifacts\n"
               f"- Estimated bytes removed: {mb:.2f} MiB\n"
               f"- Policy: remove after 7 days, retain two newest per artifact name; "
-              f"absolute maximum age 30 days\n"
+              f"absolute maximum age 30 days for eligible healthcheck logs; deployment and other assets excluded\n"
               f"- Source files, release assets and caches: untouched\n"
           )
           print(report)
