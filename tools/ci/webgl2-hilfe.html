@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08122b">
+  <title>LearnQuest 3D – Browserprüfung</title>
+  <style>
+    :root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 70% 0%,#2d225a 0%,transparent 49%),linear-gradient(145deg,#08122b,#050914);color:#f4f8ff;display:flex;align-items:center;justify-content:center;padding:clamp(16px,4vw,36px)}
+    main{width:min(650px,100%);border:1px solid #40527d;background:#0b1737e8;border-radius:22px;padding:clamp(24px,5vw,36px);box-shadow:0 24px 70px #0007}
+    .eyebrow{letter-spacing:.13em;color:#72e5f3;font-size:.81rem;font-weight:800}
+    h1{font-size:clamp(1.6rem,4vw,2.4rem);line-height:1.16;margin:.5rem 0 1rem}
+    p{color:#c6d5f1;line-height:1.55}
+    .diagnosis{border:1px solid #485c80;padding:14px 17px;border-radius:13px;background:#0e2043;margin:20px 0}
+    .diagnosis strong{display:block;color:#ffde9a;margin-bottom:5px}
+    .diagnosis span{color:#c3d6e8}
+    h2{font-size:1.1rem;margin:26px 0 11px}
+    ol{padding-left:1.4rem;color:#d4dff4;line-height:1.7}
+    li{padding-left:.2rem;margin-bottom:.6rem}
+    a{color:#8adfff}
+    .actions{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px}
+    button,.btn{cursor:pointer;min-height:44px;background:#b9f4f0;color:#04122b;border:0;border-radius:13px;font-size:1rem;font-weight:750;padding:11px 17px;text-decoration:none}
+    .btn.alt{background:transparent;color:#a8e7ff;border:1px solid #7295bd}
+    footer{border-top:1px solid #334466;margin-top:22px;padding-top:12px;color:#95aac7;font-size:.85rem;line-height:1.5}
+    code{color:#e5f7ff;background:#15294c;padding:2px 6px;border-radius:4px;overflow-wrap:anywhere}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">LEARNQUEST 3D · BROWSER-PRÜFUNG</div>
+    <h1>Dein Browser kann das 3D-Spiel gerade nicht starten.</h1>
+    <p>Wir haben das geprüft, bevor Godot die große Spieldatei lädt. Für die aktuelle 3D-Version sind <strong>WebGL 2</strong> und <strong>WebAssembly</strong> erforderlich.</p>
+    <div class="diagnosis" role="status" aria-live="polite">
+      <strong id="state">Grafikunterstützung wird geprüft …</strong>
+      <span id="detail">Diese Prüfung läuft direkt auf deinem Gerät. Es werden keine Diagnosedaten übertragen.</span>
+    </div>
+    <h2>So funktioniert es meistens wieder</h2>
+    <ol id="steps">
+      <li><strong>Link direkt öffnen:</strong> Auf dem iPhone in Safari, unter Windows in einem aktuellen Edge oder Chrome – nicht in einer integrierten Vorschau.</li>
+      <li><strong>Windows / Edge:</strong> Öffne <code>edge://settings/system</code>, aktiviere „Grafikbeschleunigung verwenden, wenn verfügbar“ und starte Edge neu.</li>
+      <li><strong>Anderer Computer:</strong> Prüfe den Grafikkartentreiber oder versuche ein anderes Gerät. Auf Firmen-PCs können Sicherheitsrichtlinien WebGL 2 sperren.</li>
+    </ol>
+    <div class="actions">
+      <button id="retry" type="button">Erneut prüfen</button>
+      <a class="btn alt" href="https://get.webgl.org/webgl2/" target="_blank" rel="noopener noreferrer">WebGL 2 unabhängig testen</a>
+    </div>
+    <footer>
+      <div id="system">Die Browserdiagnose erscheint hier.</div>
+      Wenn WebGL 2 auf diesem Gerät deaktiviert oder nicht unterstützt ist, kann LearnQuest 3D es nicht durch eine Website-Einstellung aktivieren. Der bisherige Spielstand bleibt unverändert.
+    </footer>
+  </main>
+  <script>
+    /* LEARNQUEST_WEBGL2_SUPPORT – no external tracking, no cookies */
+    (function () {
+      "use strict";
+      const title = document.getElementById("state");
+      const detail = document.getElementById("detail");
+      const system = document.getElementById("system");
+      const back = document.getElementById("retry");
+      let gl = null;
+      let error = "";
+      try {
+        const canvas = document.createElement("canvas");
+        gl = canvas.getContext("webgl2", {
+          alpha:false, antialias:false, failIfMajorPerformanceCaveat:false
+        });
+        if (gl) { const ext = gl.getExtension("WEBGL_lose_context"); if (ext) ext.loseContext(); }
+      } catch (ex) { error = String(ex); }
+      const wasm = typeof WebAssembly !== "undefined";
+      const gpu = !!gl;
+      if (gpu && wasm) {
+        title.textContent = "WebGL 2 und WebAssembly sind verfügbar.";
+        detail.textContent = "Der Browser unterstützt die benötigten Grundfunktionen. Falls Godot trotzdem nicht startet, hilft eventuell ein anderer Browser oder ein aktualisierter Grafiktreiber.";
+        back.textContent = "Spiel jetzt starten";
+        back.addEventListener("click", () => { location.href = "./"; });
+      } else {
+        title.textContent = !gpu ? "WebGL 2 ist in diesem Browser nicht verfügbar." : "WebAssembly ist in diesem Browser nicht verfügbar.";
+        detail.textContent = "Wir können WebGL 2 nicht von der Website aus einschalten. Bitte versuche die Schritte unten." + (error ? " Browsermeldung: " + error.slice(0,200) : "");
+        back.addEventListener("click", () => { location.reload(); });
+      }
+      const isApple = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      const isEdge = /Edg\//.test(navigator.userAgent);
+      system.textContent = "Erkannt: " + (isApple ? "iPhone / iPad" : isEdge ? "Microsoft Edge" : "Browser") +
+        " · WebGL 2: " + (gpu ? "Ja" : "Nein") +
+        " · WebAssembly: " + (wasm ? "Ja" : "Nein") +
+        " · HTTPS: " + (window.isSecureContext ? "Ja" : "Nein");
+    })();
+  </script>
+</body>
+</html>

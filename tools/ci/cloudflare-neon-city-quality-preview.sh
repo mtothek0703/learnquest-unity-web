@@ -101,6 +101,10 @@ wasm.unlink()
 """, encoding="utf-8")
 print(f"LEARNQUEST WASM GZIP VERIFIED: {size:,} bytes, SHA256 {raw_hash}")
 PY
+# Preflight WebGL 2 and show an actionable explanation instead of the Godot
+# splash-screen error on browsers with GPU acceleration disabled.
+python3 tools/ci/install-webgl2-diagnostic.py dist-neon/index.html dist-neon/webgl2-hilfe.html
+test -s dist-neon/webgl2-hilfe.html
 printf '%s\n' "${CF_PAGES_COMMIT_SHA:-$(git rev-parse HEAD)}" > dist-neon/build.txt
 printf '%s\n' 'LearnQuest Neon City – GRAFIK-TESTVERSION, NICHT STABIL' > dist-neon/testversion.txt
 printf 'User-agent: *\nDisallow: /\n' > dist-neon/robots.txt
