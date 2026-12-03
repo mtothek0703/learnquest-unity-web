@@ -101,6 +101,9 @@ func _ready() -> void:
     add_child(portrait)
     follow_camera = Camera3D.new()
     follow_camera.name = "Walk follow camera"
+    # A wider lens made the hero tiny on landscape phones. This framing
+    # retains rooftop edges and mission markers but gives the rig real scale.
+    follow_camera.fov = 66.0
     follow_camera.position = Vector3(0, 2.12, 2.75)
     follow_camera.current = true
     add_child(follow_camera)
@@ -374,13 +377,20 @@ func _build_rooftop_art_pass() -> void:
 # rectangle. One mesh and one material for the whole rooftop (no collision,
 # extra lights, external assets, or changes to the runner).
 func _build_rooftop_hex_deck() -> void:
+    # Nightfall art direction: independent matte ceramic panels and glowing
+    # cybernetic edge strips. Each surface is batched into ONE MeshInstance
+    # to avoid 60+ draw calls on mobile Safari. The collision floor is intact.
     var panels := MeshInstance3D.new()
     panels.name = "SculptedHexDeckPanels"
     var st := SurfaceTool.new()
     st.begin(Mesh.PRIMITIVE_TRIANGLES)
-    var dark := Color("#354766")
-    var light := Color("#4a5f7b")
-    var rim := Color("#6689a3")
+    var outlines := SurfaceTool.new()
+    outlines.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var dark := Color("#132340")
+    var light := Color("#1d3558")
+    var rim_blue := Color("#2a698c")
+    var rim_neon := Color("#49cde4")
+    var rim_purple := Color("#b16cce")
     for row in range(7):
         for col in range(9):
             var cx := (float(col) - 4.0) * 1.85 + (0.92 if row % 2 == 1 else 0.0)
@@ -389,27 +399,38 @@ func _build_rooftop_hex_deck() -> void:
                 continue
             var center := Vector3(cx, 0.018, cz)
             var shade: Color = dark if (col + row) % 3 == 0 else light
+            var accent: Color = rim_purple if (col * 5 + row * 3) % 13 == 0 else rim_neon if (col + row) % 4 == 0 else rim_blue
             for side in range(6):
                 var a0 := TAU * float(side) / 6.0 + PI / 6.0
                 var a1 := TAU * float(side + 1) / 6.0 + PI / 6.0
-                var inner0 := center + Vector3(cos(a0) * 0.82, 0.0, sin(a0) * 0.82)
-                var inner1 := center + Vector3(cos(a1) * 0.82, 0.0, sin(a1) * 0.82)
-                var outer0 := center + Vector3(cos(a0) * 0.91, -0.012, sin(a0) * 0.91)
-                var outer1 := center + Vector3(cos(a1) * 0.91, -0.012, sin(a1) * 0.91)
+                var inner0 := center + Vector3(cos(a0) * 0.83, 0.0, sin(a0) * 0.83)
+                var inner1 := center + Vector3(cos(a1) * 0.83, 0.0, sin(a1) * 0.83)
+                var outer0 := center + Vector3(cos(a0) * 0.93, -0.003, sin(a0) * 0.93)
+                var outer1 := center + Vector3(cos(a1) * 0.93, -0.003, sin(a1) * 0.93)
                 for vertex in [center, inner0, inner1]:
                     st.set_color(shade)
                     st.add_vertex(vertex)
                 for vertex in [inner0, outer0, outer1, inner0, outer1, inner1]:
-                    st.set_color(rim)
-                    st.add_vertex(vertex)
+                    outlines.set_color(accent)
+                    outlines.add_vertex(vertex)
     st.generate_normals()
     panels.mesh = st.commit()
     var deck_material := StandardMaterial3D.new()
     deck_material.vertex_color_use_as_albedo = true
-    deck_material.roughness = 0.82
+    deck_material.metallic = 0.18
+    deck_material.roughness = 0.66
     deck_material.cull_mode = BaseMaterial3D.CULL_DISABLED
     panels.material_override = deck_material
     add_child(panels)
+    var strips := MeshInstance3D.new()
+    strips.name = "NeonHexEdgeIllumination"
+    outlines.generate_normals()
+    strips.mesh = outlines.commit()
+    var strip_material := ShaderMaterial.new()
+    strip_material.shader = preload("res://adventure/neon_hex_edge_emission.gdshader")
+    strips.material_override = strip_material
+    strips.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    add_child(strips)
 
 func _install_walking_character(fallback: MeshInstance3D) -> void:
     # The original, animated Blender GLB takes precedence in the Adventure
@@ -576,11 +597,13 @@ func _platform(at: Vector3, size: Vector3, tint: Color) -> void:
     # The previous dark metallic slab lost almost all midtone separation in
     # both real landscape Godot captures. This mobile-safe matte fill restores
     # its readable top silhouette without lights, shaders or collision changes.
-    material.albedo_color = tint.lightened(0.32)
+    # A dark, saturated playfield contrasts with hero, crystals and skyline.
+    var main_rooftop := size.x >= 16.0
+    material.albedo_color = Color("#122644") if main_rooftop else tint.lightened(0.22)
     material.metallic = 0.0
     material.roughness = 0.86
     material.emission_enabled = true
-    material.emission = tint.lightened(0.16)
+    material.emission = Color("#203857") if main_rooftop else tint.lightened(0.16)
     material.emission_energy_multiplier = 0.12
     visual.material_override = material
     body.add_child(visual)
@@ -597,7 +620,7 @@ func _platform(at: Vector3, size: Vector3, tint: Color) -> void:
     deck.position.y = upper_y + 0.006
     var deck_material := StandardMaterial3D.new()
     deck_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-    deck_material.albedo_color = tint.lightened(0.43)
+    deck_material.albedo_color = Color("#0c1b33") if main_rooftop else tint.lightened(0.28)
     deck.material_override = deck_material
     body.add_child(deck)
     add_child(body)

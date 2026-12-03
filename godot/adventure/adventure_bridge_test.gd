@@ -84,6 +84,10 @@ func _check() -> void:
         if tower.find_children("*", "CollisionShape3D", true, false).size() > 0:
             _fail("decorative skyline must not obstruct the walking collision route")
             return
+    var emission_mesh := area.get_node_or_null("NeonHexEdgeIllumination") as MeshInstance3D
+    if emission_mesh == null or not (emission_mesh.material_override is ShaderMaterial):
+        _fail("real Neon City surface must have independently shaded luminous seams")
+        return
     var rooftop_art := area.get_node_or_null("NeonRooftopDetails") as Node3D
     if rooftop_art == null or rooftop_art.find_children("*", "OmniLight3D", true, false).size() != 2:
         _fail("hero-area lighting and roof details are missing")
