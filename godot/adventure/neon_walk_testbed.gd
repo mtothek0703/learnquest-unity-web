@@ -5,6 +5,7 @@ const PlayerScript = preload("res://adventure/neon_walk_player.gd")
 const FacadeShader = preload("res://adventure/neon_city_facade.gdshader")
 const NeonSkyrail = preload("res://adventure/neon_sky_rail.gd")
 const KenneyArtDirector = preload("res://adventure/neon_kenney_art.gd")
+const NeonHeroPortrait = preload("res://adventure/neon_hero_portrait.gd")
 var player: CharacterBody3D
 var follow_camera: Camera3D
 var mobile_axis := Vector2.ZERO
@@ -91,6 +92,13 @@ func _ready() -> void:
     # Load the existing licensed body without creating the hoverboard adapter.
     _install_walking_character(mesh)
     add_child(player)
+    # Model-friendly cool key, magenta rim and live contact shadow create
+    # readable 3D silhouette rather than a glowing capsule floating in space.
+    var portrait := Node3D.new()
+    portrait.name = "NeonHeroPortraitLighting"
+    portrait.set_script(NeonHeroPortrait)
+    portrait.set("actor", player)
+    add_child(portrait)
     follow_camera = Camera3D.new()
     follow_camera.name = "Walk follow camera"
     follow_camera.position = Vector3(0, 2.12, 2.75)

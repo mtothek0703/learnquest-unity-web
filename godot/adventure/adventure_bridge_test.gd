@@ -91,6 +91,20 @@ func _check() -> void:
     if area.get_node_or_null("NeonCityNightAtmosphere") == null:
         _fail("Neon City lighting has no atmospheric environment")
         return
+    var portrait := area.get_node_or_null("NeonHeroPortraitLighting") as Node3D
+    if portrait == null:
+        _fail("walking hero must have a dedicated studio-light and shadow setup")
+        return
+    if portrait.find_children("*", "OmniLight3D", true, false).size() != 2:
+        _fail("portrait lighting must be exactly two low-cost shadowless lights")
+        return
+    var hero_shadow := portrait.get_node_or_null("SoftGroundContactShadow") as MeshInstance3D
+    if hero_shadow == null or not (hero_shadow.material_override is ShaderMaterial):
+        _fail("hero grounded shadow shader is missing")
+        return
+    if portrait.find_children("*", "CollisionShape3D", true, false).size() > 0:
+        _fail("hero portrait and shadow must never add collisions")
+        return
     # Visible cinematic sky traffic must be in the actual adventure scene.
     # It never changes collisions or the underlying quest / robot behavior.
     var traffic := area.get_node_or_null("NeonSkyrail") as Node3D

@@ -53,6 +53,12 @@ func _capture() -> void:
     if camera_offset.z < 2.0 or camera_offset.z > 4.2:
         _fail("capture is not using playable follow-camera distance: " + str(camera_offset))
         return
+    # The before/after set uses the exact same camera, hero GLB and pose;
+    # only the optional lighting/shadow art rig changes.
+    var portrait := area.get_node_or_null("NeonHeroPortraitLighting") as Node3D
+    if portrait == null or portrait.get_node_or_null("SoftGroundContactShadow") == null:
+        _fail("the hero portrait-light rig is absent from the real game")
+        return
     area.process_mode = Node.PROCESS_MODE_DISABLED
     var animators := visual.find_children("*", "AnimationPlayer", true, false)
     if animators.is_empty():
@@ -72,24 +78,28 @@ func _capture() -> void:
     for size in SIZES:
         viewport.size = size
         for pose in ["idle", "walk", "jump"]:
-            # Timeline samples are deterministic QA snapshots, not a claim
-            # of seamless transition blending or real touch performance.
+            # Fixed pose and identical real game camera for paired frames.
+            # These are actual 3D screenshots, NOT generated concept artwork.
             var sample := 0.2 if pose == "idle" else (2.8 if pose == "walk" else 6.2)
             animator.seek(sample, true)
-            for frame in range(8):
-                await process_frame
-            await RenderingServer.frame_post_draw
-            var shot := viewport.get_texture().get_image()
-            if shot.is_empty() or shot.get_width() != size.x or shot.get_height() != size.y:
-                _fail("invalid actual game screenshot: " + pose + " " + str(size))
-                return
-            var path := "%s/%dx%d_%s_neon_walk.png" % [folder, size.x, size.y, pose]
-            if shot.save_png(path) != OK:
-                _fail("failed to save " + path)
-                return
-            count += 1
-    if count != 6:
-        _fail("expected six actual game frames")
+            for lighting_on in [false, true]:
+                portrait.visible = lighting_on
+                for frame in range(8):
+                    await process_frame
+                await RenderingServer.frame_post_draw
+                var shot := viewport.get_texture().get_image()
+                if shot.is_empty() or shot.get_width() != size.x or shot.get_height() != size.y:
+                    _fail("invalid actual screenshot: " + pose + " " + str(size))
+                    return
+                var lighting_label := "after" if lighting_on else "before"
+                var path := "%s/%dx%d_%s_%s_neon_walk.png" % [folder, size.x, size.y, pose, lighting_label]
+                if shot.save_png(path) != OK:
+                    _fail("failed to save " + path)
+                    return
+                count += 1
+    portrait.visible = true
+    if count != 12:
+        _fail("expected twelve true in-game before/after frames")
         return
-    print("ADVENTURE VISUAL CAPTURE PASSED: six in-game frames, visual approval still required")
+    print("ADVENTURE VISUAL CAPTURE PASSED: twelve paired real-game frames; human visual review still required")
     quit(0)

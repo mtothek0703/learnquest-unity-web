@@ -526,7 +526,20 @@ jobs:
             /tmp/Godot_v4.4.1-stable_linux.x86_64 --path godot --rendering-driver opengl3 \
             --script res://adventure/adventure_visual_capture_test.gd 2>&1 | tee /tmp/adventure-visual.log
           grep -Fq 'ADVENTURE VISUAL CAPTURE PASSED' /tmp/adventure-visual.log
-          test "$(find /tmp/learnquest-adventure-visual -name '*.png' | wc -l)" -eq 6
+          test "$(find /tmp/learnquest-adventure-visual -name '*.png' | wc -l)" -eq 12
+          # Identical BEFORE/AFTER frames would mean the lighting rig is not
+          # really rendering (or the capture script is taking stale frames).
+          for size in 1280x720 1170x540; do
+            for pose in idle walk jump; do
+              before="/tmp/learnquest-adventure-visual/${size}_${pose}_before_neon_walk.png"
+              after="/tmp/learnquest-adventure-visual/${size}_${pose}_after_neon_walk.png"
+              test -s "$before" && test -s "$after"
+              if cmp -s "$before" "$after"; then
+                echo "Lighting/shadow made no rendered difference: $size $pose"
+                exit 1
+              fi
+            done
+          done
       - name: Upload actual Neon City rigged hero game frames
         if: ${{ always() && github.event_name == 'pull_request' }}
         uses: actions/upload-artifact@v4
